@@ -4,11 +4,13 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Product extends Model
 {
     use HasFactory;
-    protected $table = 'products';
+
     protected $fillable = [
         'name',
         'image',
@@ -19,41 +21,35 @@ class Product extends Model
         'views',
         'rating',
         'discount_price',
-        'category_id'
+        'category_id',
     ];
+
     protected $casts = [
         'price' => 'decimal:2',
         'discount_price' => 'decimal:2',
         'rating' => 'decimal:2',
+        'stock' => 'integer',
+        'views' => 'integer',
         'status' => 'boolean',
+        'category_id' => 'integer',
     ];
-    public function cart()
-    {
-        return $this->hasMany(Cart::class,'product_id');
-    }
-    public function order_item()
-    {
-        return $this->hasMany(Order_Item::class,'product_id');
-    }
-    public function product_commet()
-    {
-        return $this->hasMany(Product_Comment::class,'product_id');
-    }
-    public function review()
-    {
-        return $this->hasMany(Review::class,'product_id');
-    }
-    public function stock_managent()
-    {
-        return $this->hasMany(Stock_Management::class,'product_id');
-    }
-    public function wishlist()
-    {
-        return $this->hasMany(Wishlist::class,'product_id');
-    }
-    public function categorie()
-{
-    return $this->belongsTo(Categorie::class, 'category_id');
-}
 
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(Category::class);
+    }
+
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(Review::class);
+    }
+
+    public function effectivePrice(): float
+    {
+        if ($this->discount_price !== null && (float) $this->discount_price > 0 && (float) $this->discount_price < (float) $this->price) {
+            return (float) $this->discount_price;
+        }
+
+        return (float) $this->price;
+    }
 }
